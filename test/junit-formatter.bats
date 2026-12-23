@@ -173,6 +173,27 @@ TESTSUITES_REGEX="<testsuites time=\"$FLOAT_REGEX\">"
   [ "${stderr}" == "" ]
 }
 
+@test "junit reports setup_file errors in the testsuite of their file" {
+  bats_require_minimum_version 1.5.0
+  # run another file first to check that the failure is not attributed to it either
+  reentrant_run -1 bats --formatter junit "$FIXTURE_ROOT/suite/file1.bats" "$FIXTURE_ROOT/../file_setup_teardown/setup_file_failed.bats"
+
+  [[ "${output}" != *'"setup_suite"'* ]]
+  [[ "${lines[2]}" == '<testsuite name="'*'file1.bats" tests="1" failures="0" '*'>' ]]
+  [[ "${lines[4]}" == '</testsuite>' ]]
+  [[ "${lines[5]}" == '<testsuite name="'*'setup_file_failed.bats" tests="1" failures="1" '*'>' ]]
+  [[ "${lines[6]}" == '    <testcase classname="'*'setup_file_failed.bats" name="setup_file failed" '*'>' ]]
+  [[ "${lines[7]}" == '        <failure type="failure">(from function `setup_file&#39; in test file '*'setup_file_failed.bats, line '*')' ]]
+}
+
+@test "junit reports FD 3 output of failing setup_file" {
+  bats_require_minimum_version 1.5.0
+  reentrant_run -1 bats --formatter junit "$FIXTURE_ROOT/setup_file_failed_fd3.bats"
+
+  [[ "${lines[2]}" == '<testsuite name="setup_file_failed_fd3.bats" tests="1" failures="1" '*'>' ]]
+  [[ "${output}" == *'setup_file fd3'* ]]
+}
+
 @test "junit outputs status of last completed test when a test is retried (issue #1149)" {
   bats_require_minimum_version 1.8.0
   reentrant_run bats --formatter junit "$FIXTURE_ROOT/issue_1149.bats"

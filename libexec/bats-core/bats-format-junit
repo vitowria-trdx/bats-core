@@ -206,9 +206,13 @@ bats_tap_stream_skipped() { # <test index> <test name> <skip reason>
 
 bats_tap_stream_not_ok() { # <test index> <test name>
   if [[ -z "${name:-}" ]]; then
-    # Can be called (after bats_tap_stream_plan) before anything else if the test fails in setup_suite
-    bats_tap_stream_suite "setup_suite"
-    bats_tap_stream_begin "$1" "$2"
+    # Can be called without a preceding bats_tap_stream_begin if the failure happened before the first test
+    if [[ "$class" == JUNIT_FORMATTER_NO_FILE_ENCOUNTERED ]]; then
+      # no file was started yet -> failure in setup_suite
+      bats_tap_stream_suite "setup_suite"
+    fi
+    # else: failure in setup_file -> report it in the current file
+    name="$2" # don't use bats_tap_stream_begin, it would discard setup_file's FD3 output
   fi
   test_exec_time=${BATS_FORMATTER_TEST_DURATION:-0}
   ((file_count += 1))
